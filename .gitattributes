@@ -1,0 +1,3 @@
+# Exclude auxiliary Terraform & shell setup from primary language detection (dbt SQL project)
+terraform-bq/** linguist-vendored
+mysql_setup_dir/** linguist-vendored
