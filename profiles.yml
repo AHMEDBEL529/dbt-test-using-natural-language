@@ -3,10 +3,10 @@ my_dbt_project:
   outputs:
     dev:
       type: mysql
-      server: localhost
-      port: 3306
-      database: employees  # Ensure this is correct
-      schema: dbt_models    # Schema where dbt will create its models
-      username: dbt_user
-      password: your_password
-      ssl_disabled: True
+      server: "{{ env_var('DBT_MYSQL_HOST', 'localhost') }}"
+      port: "{{ env_var('DBT_MYSQL_PORT', '3306') | int }}"
+      database: "{{ env_var('DBT_MYSQL_DATABASE', 'employees') }}"
+      schema: "{{ env_var('DBT_MYSQL_SCHEMA', 'dbt_models') }}"
+      username: "{{ env_var('DBT_MYSQL_USER', 'dbt_user') }}"
+      password: "{{ env_var('DBT_MYSQL_PASSWORD', 'your_password') }}"
+      ssl_disabled: true

@@ -1,21 +1,23 @@
 variable "gcp_project_id" {
-  type    = string
-  default = ""  # This will be overridden by the environment variable
+  type        = string
+  description = "Target GCP project ID"
 }
 
-# Enable Identity and Access Management API
+provider "google" {
+  project = var.gcp_project_id
+}
+
+# Enable required GCP APIs
 resource "google_project_service" "iam" {
   project = var.gcp_project_id
   service = "iam.googleapis.com"
 }
 
-# Enable Cloud Resource Manager API
 resource "google_project_service" "cloud_resource_manager" {
   project = var.gcp_project_id
   service = "cloudresourcemanager.googleapis.com"
 }
 
-# Enable BigQuery API
 resource "google_project_service" "bigquery" {
   project = var.gcp_project_id
   service = "bigquery.googleapis.com"
@@ -28,13 +30,13 @@ resource "google_bigquery_dataset" "mydataset" {
   location   = "US"
 }
 
-# Create a Service Account
+# Create a Service Account for dbt/BigQuery
 resource "google_service_account" "bq_service_account" {
   account_id   = "my-bq-service-account"
   display_name = "BigQuery Service Account"
 }
 
-# Assign Roles to the Service Account
+# Assign BigQuery roles to the Service Account
 resource "google_project_iam_member" "data_editor" {
   project = var.gcp_project_id
   role    = "roles/bigquery.dataEditor"
@@ -47,31 +49,20 @@ resource "google_project_iam_member" "job_user" {
   member  = "serviceAccount:${google_service_account.bq_service_account.email}"
 }
 
-# Create the Service Account Key
+# Create and save the Service Account Key locally (gitignored)
 resource "google_service_account_key" "key" {
   service_account_id = google_service_account.bq_service_account.id
   public_key_type    = "TYPE_X509_PEM_FILE"
   private_key_type   = "TYPE_GOOGLE_CREDENTIALS_FILE"
 }
 
-# Save the keyfile to your local directory
 resource "local_file" "keyfile" {
-  content  = google_service_account_key.key.private_key
-  filename = "${path.module}/my-bq-service-account-key.json"
+  content         = base64decode(google_service_account_key.key.private_key)
+  filename        = "${path.module}/my-bq-service-account-key.json"
+  file_permission = "0600"
 }
 
-# Output the service account key file path
 output "service_account_key_file" {
-  value = "${path.module}/my-bq-service-account-key.json"
-}
-
-# Set the GCP project ID as an environment variable
-variable "gcp_project_id_env" {
-  type        = string
-  default     = ""
-  description = "The GCP project ID set as an environment variable"
-}
-
-provider "google" {
-  project = var.gcp_project_id
+  description = "Path to the generated service account key file"
+  value       = local_file.keyfile.filename
 }
